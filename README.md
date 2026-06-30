@@ -1,45 +1,74 @@
-# DreamLens — Interpret Flow (Section B)
+# DreamLens
 
-Next.js implementation of the **DreamLens Interpret Flow** design
-(`DreamLens Interpret Flow.dc.html`). DreamLens lets you log a dream and read it
-across four traditions — **Islamic (Ibn Sirin)**, **Chinese**,
-**Western (Jung · Freud)**, and **Spiritual**.
+Log the dreams you have and read them across four traditions —
+**Islamic (Ibn Sirin)**, **Chinese**, **Western (Jung · Freud)**, and
+**Spiritual** — then keep each dream and its interpretation in a private journal.
 
-## What's implemented
+## Features
 
-This builds **Section B — Today's Dream Entry → Interpretation** using
-**Option 1 · Inline reveal** from the wireframe:
-
-- One continuous screen: write at the top, tap **Interpret**, results grow below.
-- The dream collapses to a slim header (with **Edit dream**) once interpreting.
-- **All four** lenses run by default; chips filter the results in place.
-- **Arabic auto-RTL** — typing Arabic flips the composer to right-to-left.
-- Calm, meditative styling from the design notes (twilight indigo `#4338ca`,
-  airy surfaces, Caveat display font).
+- **Accounts** — email + password sign up / sign in (full name + date of birth
+  captured at signup). Sessions via Supabase Auth (cookie-based SSR).
+- **Interpret** — write a dream (English or Arabic, auto-RTL), pick one tradition,
+  and get an interpretation from an LLM via **OpenRouter** (one chosen method per
+  request).
+- **Journal** — save a dream together with its reading; browse past dreams by date.
+- **Theme** — "Twilight Calm" (see [`THEME.md`](THEME.md)): indigo/violet, light +
+  night-sky dark mode, Caveat / Lora / Raleway.
 
 ## Stack
 
-- Next.js 15 (App Router) · React 19 · TypeScript
-- Tailwind CSS v4
+- Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4
+- Supabase (Postgres + Auth) — project `DreamLens` (`sdqqcjckuftkajvdowkt`)
+- OpenRouter for dream interpretation
 
-## Run it
+## Routes
 
-```bash
-npm install
-npm run dev      # http://localhost:3000
-```
+| Route | Access | Purpose |
+|-------|--------|---------|
+| `/` | public | Landing page |
+| `/signup`, `/login` | public | Auth |
+| `/today` | protected | Write + interpret a dream |
+| `/journal` | protected | Saved dreams + interpretations |
+| `/api/interpret` | protected | Calls OpenRouter (or mock fallback) |
 
-```bash
-npm run build && npm start   # production build
-```
+`middleware.ts` refreshes the session and redirects unauthenticated users to `/login`.
 
-## Notes / next steps
+## Setup
 
-- Interpretations are **mocked** in [`lib/interpretations.ts`](lib/interpretations.ts)
-  (`interpretDream` resolves canned, lens-flavoured text after ~1.4s). Replace its
-  body with a real call to your interpretation API — the return shape is what the
-  UI consumes.
-- The signed-in user is stubbed (`USER` in [`app/page.tsx`](app/page.tsx)); wire to
-  real auth (OAuth Google/Apple + email per the product notes) when available.
-- Options 2 (choose-lens step) and 3 (split view) from the wireframe are not built —
-  Option 1 was chosen as the default. See [`DESIGN_NOTES.md`](DESIGN_NOTES.md).
+1. Install deps:
+   ```bash
+   npm install
+   ```
+2. Copy [`.env.example`](.env.example) to `.env.local` (Supabase values are already
+   filled in for the DreamLens project). Add your OpenRouter key + model:
+   ```
+   OPENROUTER_API_KEY=sk-or-...
+   OPENROUTER_MODEL=anthropic/claude-3.7-sonnet
+   ```
+   Until a key is set, `/api/interpret` returns a clearly-labelled **sample**
+   interpretation so the app stays usable.
+3. Run it:
+   ```bash
+   npm run dev      # http://localhost:3000
+   ```
+
+## Database
+
+Schema (RLS-protected, each user sees only their own rows):
+
+- `profiles` — `id` (→ `auth.users`), `full_name`, `date_of_birth`. Auto-created on
+  signup by the `handle_new_user` trigger from signup metadata.
+- `dreams` — `user_id`, `dream_date`, `title`, `body`.
+- `interpretations` — `dream_id`, `user_id`, `tradition`, `model`, `content`.
+
+DB types live in [`lib/database.types.ts`](lib/database.types.ts) (regenerate with the
+Supabase CLI/MCP after schema changes).
+
+## Notes
+
+- **Email confirmation** is currently enabled on the Supabase project, so new
+  accounts must confirm via email before signing in. For frictionless testing,
+  disable it in the Supabase dashboard (Authentication → Sign In / Providers →
+  Email → turn off "Confirm email").
+- The interpret flow implements **Option 1 (inline reveal)** from the original
+  design wireframe; see [`DESIGN_NOTES.md`](DESIGN_NOTES.md).

@@ -1,251 +1,139 @@
-"use client";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { LENSES } from "@/lib/interpretations";
 
-import { useMemo, useState } from "react";
-import TopBar from "@/components/TopBar";
-import LensChips from "@/components/LensChips";
-import PerspectiveCard from "@/components/PerspectiveCard";
-import {
-  LENSES,
-  interpretDream,
-  isArabic,
-  type Interpretation,
-  type LensId,
-} from "@/lib/interpretations";
-
-type Phase = "compose" | "loading" | "results";
-
-// Stand-in for the signed-in user (notes: first name shown top-right).
-const USER = { firstName: "Sara" };
-
-const todayLabel = () =>
-  new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-
-export default function Page() {
-  const [phase, setPhase] = useState<Phase>("compose");
-  const [title, setTitle] = useState("Flying over a blue sea");
-  const [dream, setDream] = useState(
-    "I was flying high above a wide blue sea, then fell slowly and landed softly without fear…",
-  );
-  const [selected, setSelected] = useState<Set<LensId>>(new Set()); // empty = all four
-  const [results, setResults] = useState<Interpretation[]>([]);
-  const [saved, setSaved] = useState(false);
-
-  const rtl = isArabic(dream) || isArabic(title);
-  const canInterpret = dream.trim().length > 0;
-
-  const activeLenses: LensId[] = useMemo(
-    () => (selected.size === 0 ? LENSES.map((l) => l.id) : Array.from(selected)),
-    [selected],
-  );
-
-  const visibleResults = useMemo(
-    () =>
-      selected.size === 0
-        ? results
-        : results.filter((r) => selected.has(r.lens)),
-    [results, selected],
-  );
-
-  async function handleInterpret() {
-    if (!canInterpret) return;
-    setSaved(false);
-    setPhase("loading");
-    const out = await interpretDream({ title, dream, lenses: activeLenses });
-    setResults(out);
-    setPhase("results");
-  }
-
-  function editDream() {
-    setPhase("compose");
-  }
+export default async function LandingPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const signedIn = !!user;
 
   return (
-    <main className="min-h-screen">
-      <TopBar firstName={USER.firstName} />
-
-      <div className="mx-auto max-w-[760px] px-5 pb-24 pt-7">
-        <div className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
-          Today’s Dream · {todayLabel()}
+    <main className="min-h-dvh">
+      {/* nav */}
+      <header className="mx-auto flex max-w-[1080px] items-center justify-between px-6 py-5">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--color-indigo)] text-sm text-white"
+          >
+            ✦
+          </span>
+          <span className="font-[family-name:var(--font-hand)] text-[26px] font-bold leading-none text-[var(--color-indigo)]">
+            DreamLens
+          </span>
         </div>
-        <h1 className="mb-6 font-[family-name:var(--font-hand)] text-[34px] font-bold leading-none text-[var(--color-indigo)]">
-          What is your Dream for Today?
+        <nav className="flex items-center gap-3">
+          {signedIn ? (
+            <Link
+              href="/today"
+              className="rounded-xl bg-[var(--color-indigo)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] transition-opacity hover:opacity-95"
+            >
+              Open app →
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="text-sm font-medium text-[var(--color-ink-soft)] transition-colors hover:text-[var(--color-ink)]"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-xl bg-[var(--color-indigo)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] transition-opacity hover:opacity-95"
+              >
+                Get started
+              </Link>
+            </>
+          )}
+        </nav>
+      </header>
+
+      {/* hero */}
+      <section className="mx-auto max-w-[820px] px-6 pb-16 pt-14 text-center sm:pt-20">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
+          Dream journal · dream interpretation
+        </p>
+        <h1 className="font-[family-name:var(--font-hand)] text-[52px] font-bold leading-[0.95] text-[var(--color-indigo)] sm:text-[68px]">
+          Understand your dreams.
         </h1>
+        <p className="mx-auto mt-5 max-w-[560px] text-[16px] leading-relaxed text-[var(--color-ink-soft)]">
+          Write down the dream you saw, choose a tradition to read it through, and
+          keep every dream and its meaning in a private journal.
+        </p>
+        <div className="mt-8 flex items-center justify-center gap-3">
+          <Link
+            href={signedIn ? "/today" : "/signup"}
+            className="rounded-xl bg-[var(--color-indigo)] px-6 py-3 text-sm font-semibold text-[var(--color-on-primary)] transition-opacity hover:opacity-95"
+          >
+            {signedIn ? "Go to today’s dream" : "Start your journal"}
+          </Link>
+          {!signedIn && (
+            <Link
+              href="/login"
+              className="rounded-xl border border-[var(--color-line)] px-6 py-3 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-indigo)]/50"
+            >
+              Sign in
+            </Link>
+          )}
+        </div>
+      </section>
 
-        {phase === "compose" ? (
-          <ComposeCard
-            title={title}
-            dream={dream}
-            rtl={rtl}
-            selected={selected}
-            canInterpret={canInterpret}
-            onTitle={setTitle}
-            onDream={setDream}
-            onSelect={setSelected}
-            onInterpret={handleInterpret}
-          />
-        ) : (
-          <DreamHeader title={title} dream={dream} rtl={rtl} onEdit={editDream} />
-        )}
+      {/* four traditions */}
+      <section className="mx-auto max-w-[1080px] px-6 pb-16">
+        <h2 className="mb-5 text-center text-[13px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+          Four ways to read a dream
+        </h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {LENSES.map((lens) => (
+            <div
+              key={lens.id}
+              className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-card)] p-4 shadow-[0_8px_30px_-14px_rgba(67,56,202,0.14)]"
+            >
+              <span
+                aria-hidden
+                className="mb-3 block h-7 w-7 rounded-lg"
+                style={{ background: lens.swatch }}
+              />
+              <div className="font-[family-name:var(--font-serif)] text-[15px] font-semibold text-[var(--color-ink)]">
+                {lens.name}
+              </div>
+              <div className="mt-0.5 text-[12px] text-[var(--color-muted)]">
+                {lens.subtitle}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-        {phase === "loading" && <LoadingPanel count={activeLenses.length} />}
-
-        {phase === "results" && (
-          <section className="mt-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-                {visibleResults.length}{" "}
-                {visibleResults.length === 1 ? "perspective" : "perspectives"}
+      {/* how it works */}
+      <section className="mx-auto max-w-[820px] px-6 pb-24">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            { n: "1", t: "Write it down", d: "Log the dream you saw, in English or Arabic." },
+            { n: "2", t: "Choose a lens", d: "Islamic, Chinese, Western, or Spiritual." },
+            { n: "3", t: "Keep the meaning", d: "Save the dream and its reading to your journal." },
+          ].map((step) => (
+            <div key={step.n} className="flex flex-col gap-2">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--color-chip)] text-[13px] font-bold text-[var(--color-indigo)]">
+                {step.n}
               </span>
-              <LensChips selected={selected} onChange={setSelected} compact />
+              <div className="font-[family-name:var(--font-serif)] text-[16px] font-semibold text-[var(--color-ink)]">
+                {step.t}
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-[var(--color-ink-soft)]">
+                {step.d}
+              </p>
             </div>
+          ))}
+        </div>
+      </section>
 
-            <div className="flex flex-col gap-3">
-              {visibleResults.map((r, i) => (
-                <PerspectiveCard key={r.lens} result={r} index={i} />
-              ))}
-            </div>
-
-            <SaveRow saved={saved} onSave={() => setSaved(true)} />
-          </section>
-        )}
-      </div>
+      <footer className="border-t border-[var(--color-line-soft)] py-8 text-center text-[12px] text-[var(--color-muted)]">
+        DreamLens · interpret and keep your dreams
+      </footer>
     </main>
-  );
-}
-
-/* ----------------------------- compose state ----------------------------- */
-
-function ComposeCard({
-  title,
-  dream,
-  rtl,
-  selected,
-  canInterpret,
-  onTitle,
-  onDream,
-  onSelect,
-  onInterpret,
-}: {
-  title: string;
-  dream: string;
-  rtl: boolean;
-  selected: Set<LensId>;
-  canInterpret: boolean;
-  onTitle: (v: string) => void;
-  onDream: (v: string) => void;
-  onSelect: (s: Set<LensId>) => void;
-  onInterpret: () => void;
-}) {
-  return (
-    <div className="dl-rise flex flex-col gap-4 rounded-3xl border border-[var(--color-line)] bg-[var(--color-card)] p-5 shadow-[0_10px_40px_-12px_rgba(67,56,202,0.16)]">
-      <input
-        value={title}
-        onChange={(e) => onTitle(e.target.value)}
-        dir={rtl ? "rtl" : "ltr"}
-        placeholder="Give your dream a title…"
-        className="w-full bg-transparent font-[family-name:var(--font-serif)] text-[18px] font-semibold text-[var(--color-ink)] outline-none placeholder:text-[var(--color-muted)]"
-      />
-      <textarea
-        value={dream}
-        onChange={(e) => onDream(e.target.value)}
-        dir={rtl ? "rtl" : "ltr"}
-        rows={4}
-        placeholder="Describe your dream… (English or العربية)"
-        className="min-h-[96px] w-full resize-y rounded-xl border border-[var(--color-line-soft)] bg-[var(--color-tint)] p-3 text-[13px] leading-relaxed text-[var(--color-ink-soft)] outline-none focus:border-[var(--color-indigo)]/40"
-      />
-
-      <div className="flex flex-col gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-          Interpret with
-        </span>
-        <LensChips selected={selected} onChange={onSelect} />
-      </div>
-
-      <button
-        type="button"
-        onClick={onInterpret}
-        disabled={!canInterpret}
-        className="rounded-xl bg-[var(--color-indigo)] px-4 py-3 text-center text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        ✦ Interpret my dream
-      </button>
-    </div>
-  );
-}
-
-/* ----------------------- collapsed dream header -------------------------- */
-
-function DreamHeader({
-  title,
-  dream,
-  rtl,
-  onEdit,
-}: {
-  title: string;
-  dream: string;
-  rtl: boolean;
-  onEdit: () => void;
-}) {
-  return (
-    <div className="overflow-hidden rounded-3xl border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_8px_30px_-12px_rgba(67,56,202,0.12)]">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--color-line-soft)] bg-[var(--color-tint)] px-4 py-3">
-        <span className="truncate font-[family-name:var(--font-serif)] text-[15px] font-semibold text-[var(--color-ink)]">
-          {title || "Your dream"}
-        </span>
-        <button
-          type="button"
-          onClick={onEdit}
-          className="shrink-0 text-[11px] font-medium text-[var(--color-indigo)] hover:underline"
-        >
-          Edit dream
-        </button>
-      </div>
-      <p
-        dir={rtl ? "rtl" : "ltr"}
-        className="px-4 py-3 text-[12.5px] leading-relaxed text-[var(--color-ink-soft)]"
-      >
-        {dream}
-      </p>
-    </div>
-  );
-}
-
-/* ------------------------------ loading ---------------------------------- */
-
-function LoadingPanel({ count }: { count: number }) {
-  return (
-    <div className="dl-rise mt-5 flex flex-col items-center gap-3 rounded-3xl border border-[var(--color-line)] bg-[var(--color-card)] px-4 py-9 shadow-[0_8px_30px_-12px_rgba(67,56,202,0.12)]">
-      <span className="dl-spin h-9 w-9 rounded-full border-[3px] border-[var(--color-line-soft)] border-t-[var(--color-indigo)]" />
-      <p className="text-[13px] text-[var(--color-ink-soft)]">
-        Reading your dream across {count}{" "}
-        {count === 1 ? "tradition" : "traditions"}…
-      </p>
-    </div>
-  );
-}
-
-/* ------------------------------ save row --------------------------------- */
-
-function SaveRow({ saved, onSave }: { saved: boolean; onSave: () => void }) {
-  return (
-    <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-[var(--color-chip)] px-4 py-3">
-      <span className="text-[13px] text-[var(--color-ink-soft)]">
-        {saved
-          ? "Saved to your journal for today."
-          : "Keep this reading with today’s dream?"}
-      </span>
-      <button
-        type="button"
-        onClick={onSave}
-        disabled={saved}
-        className="rounded-lg border border-[var(--color-indigo)]/30 bg-[var(--color-card)] px-3 py-1.5 text-[12px] font-medium text-[var(--color-indigo)] transition-colors hover:opacity-80 disabled:opacity-50"
-      >
-        {saved ? "✓ Saved" : "Save to journal"}
-      </button>
-    </div>
   );
 }

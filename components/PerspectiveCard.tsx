@@ -1,13 +1,13 @@
-import { LENSES, type Interpretation } from "@/lib/interpretations";
+import { lensById, type Interpretation } from "@/lib/interpretations";
 
 export default function PerspectiveCard({
   result,
-  index,
+  index = 0,
 }: {
   result: Interpretation;
-  index: number;
+  index?: number;
 }) {
-  const lens = LENSES.find((l) => l.id === result.lens)!;
+  const lens = lensById(result.tradition)!;
 
   return (
     <article
@@ -25,8 +25,8 @@ export default function PerspectiveCard({
         </h3>
       </div>
 
-      <p className="mt-3 text-[13.5px] leading-relaxed text-[var(--color-ink-soft)]">
-        {result.body}
+      <p className="mt-3 whitespace-pre-line text-[13.5px] leading-relaxed text-[var(--color-ink-soft)]">
+        {result.content}
       </p>
 
       {result.symbols.length > 0 && (
