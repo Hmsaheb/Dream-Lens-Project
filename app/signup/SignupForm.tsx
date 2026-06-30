@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { signup, type AuthState } from "@/lib/auth-actions";
 import {
   fieldClass,
@@ -15,6 +15,12 @@ export default function SignupForm() {
     null,
   );
 
+  // Controlled so the entered data survives a failed submit (e.g. an error).
+  const [fullName, setFullName] = useState("");
+  const [dob, setDob] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <div>
@@ -27,6 +33,8 @@ export default function SignupForm() {
           type="text"
           autoComplete="name"
           required
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
           className={fieldClass}
           placeholder="Your full name"
         />
@@ -41,6 +49,8 @@ export default function SignupForm() {
           name="date_of_birth"
           type="date"
           autoComplete="bday"
+          value={dob}
+          onChange={(e) => setDob(e.target.value)}
           className={fieldClass}
         />
       </div>
@@ -55,6 +65,8 @@ export default function SignupForm() {
           type="email"
           autoComplete="email"
           required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           className={fieldClass}
           placeholder="you@example.com"
         />
@@ -71,6 +83,8 @@ export default function SignupForm() {
           autoComplete="new-password"
           required
           minLength={8}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           className={fieldClass}
           placeholder="At least 8 characters"
         />

@@ -1,14 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { login, type AuthState } from "@/lib/auth-actions";
-import { fieldClass, labelClass, submitClass, errorClass } from "@/components/auth/styles";
+import {
+  fieldClass,
+  labelClass,
+  submitClass,
+  errorClass,
+} from "@/components/auth/styles";
 
 export default function LoginForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
     login,
     null,
   );
+
+  // Controlled so credentials survive a failed submit.
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -24,6 +33,8 @@ export default function LoginForm({ next }: { next?: string }) {
           type="email"
           autoComplete="email"
           required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           className={fieldClass}
           placeholder="you@example.com"
         />
@@ -39,6 +50,8 @@ export default function LoginForm({ next }: { next?: string }) {
           type="password"
           autoComplete="current-password"
           required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           className={fieldClass}
           placeholder="••••••••"
         />

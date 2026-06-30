@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AuthState = { error: string } | null;
 
@@ -51,6 +52,35 @@ export async function signup(
   }
 
   const supabase = await createClient();
+
+  // Preferred path: create the account already-confirmed via the service role,
+  // so no confirmation email is sent (avoids Supabase's email rate limit) and
+  // the user is signed straight in.
+  const admin = createAdminClient();
+  if (admin) {
+    const { error: createErr } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName, date_of_birth: dob || null },
+    });
+    if (createErr) {
+      return { error: createErr.message };
+    }
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (signInErr) {
+      return { error: signInErr.message };
+    }
+    revalidatePath("/", "layout");
+    redirect("/today");
+  }
+
+  // Fallback: standard signup. Works without a service-role key when email
+  // confirmation is disabled on the project; otherwise a confirmation email
+  // is sent (and may hit Supabase's mailer rate limit).
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -63,13 +93,11 @@ export async function signup(
     return { error: error.message };
   }
 
-  // If email confirmation is disabled, a session exists immediately.
   if (data.session) {
     revalidatePath("/", "layout");
     redirect("/today");
   }
 
-  // Otherwise the user must confirm via email before signing in.
   redirect("/login?check_email=1");
 }
 
