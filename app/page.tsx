@@ -12,7 +12,7 @@ export default async function LandingPage() {
   return (
     <main className="min-h-dvh">
       {/* nav */}
-      <header className="mx-auto flex max-w-[1080px] items-center justify-between px-6 py-5">
+      <header className="app-header mx-auto flex max-w-[1080px] items-center justify-between px-5 pb-5 sm:px-6">
         <div className="flex items-center gap-2">
           <span
             aria-hidden

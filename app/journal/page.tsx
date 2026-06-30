@@ -28,7 +28,7 @@ export default async function JournalPage() {
     <main className="min-h-dvh">
       <TopBar firstName={firstName} active="journal" />
 
-      <div className="mx-auto max-w-[760px] px-5 pb-24 pt-7">
+      <div className="mx-auto max-w-[760px] px-4 pb-safe pt-7 sm:px-5">
         <div className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
           Your record
         </div>

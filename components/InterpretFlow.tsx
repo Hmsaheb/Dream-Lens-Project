@@ -74,7 +74,7 @@ export default function InterpretFlow({ today }: { today: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-[760px] px-5 pb-24 pt-7">
+    <div className="mx-auto max-w-[760px] px-4 pb-safe pt-7 sm:px-5">
       <div className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
         Dream entry
       </div>
@@ -84,7 +84,7 @@ export default function InterpretFlow({ today }: { today: string }) {
 
       {phase === "compose" ? (
         <div className="dl-rise flex flex-col gap-4 rounded-3xl border border-[var(--color-line)] bg-[var(--color-card)] p-5 shadow-[0_10px_40px_-12px_rgba(67,56,202,0.16)]">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -98,7 +98,7 @@ export default function InterpretFlow({ today }: { today: string }) {
               max={today}
               onChange={(e) => setDreamDate(e.target.value)}
               aria-label="Dream date"
-              className="shrink-0 rounded-lg border border-[var(--color-line)] bg-[var(--color-tint)] px-2.5 py-1 text-[12px] text-[var(--color-ink-soft)] outline-none focus:border-[var(--color-indigo)]/50"
+              className="w-fit shrink-0 rounded-lg border border-[var(--color-line)] bg-[var(--color-tint)] px-2.5 py-1.5 text-[12px] text-[var(--color-ink-soft)] outline-none focus:border-[var(--color-indigo)]/50"
             />
           </div>
 

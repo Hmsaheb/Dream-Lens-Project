@@ -14,6 +14,11 @@ Log the dreams you have and read them across four traditions —
 - **Journal** — save a dream together with its reading; browse past dreams by date.
 - **Theme** — "Twilight Calm" (see [`THEME.md`](THEME.md)): indigo/violet, light +
   night-sky dark mode, Caveat / Lora / Raleway.
+- **Installable PWA** — mobile-first and touch-friendly across web, iOS, and
+  Android. Web app manifest + maskable icons, theme color, `viewport-fit=cover`
+  with safe-area insets, and an offline service worker. Add to home screen on a
+  phone to run it full-screen like a native app. (Service worker registers in
+  production builds only.)
 
 ## Stack
 

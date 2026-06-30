@@ -18,8 +18,8 @@ export default function TopBar({
 
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--color-line-soft)] bg-[var(--color-canvas)]/80 backdrop-blur">
-      <div className="mx-auto flex max-w-[760px] items-center justify-between px-5 py-3.5">
-        <div className="flex items-center gap-5">
+      <div className="app-header mx-auto flex max-w-[760px] items-center justify-between gap-2 px-4 pb-3.5 sm:px-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <Link href="/today" className="flex items-center gap-2" aria-label="DreamLens">
             <span
               aria-hidden
@@ -27,11 +27,11 @@ export default function TopBar({
             >
               ✦
             </span>
-            <span className="font-[family-name:var(--font-hand)] text-[26px] font-bold leading-none text-[var(--color-indigo)]">
+            <span className="hidden font-[family-name:var(--font-hand)] text-[26px] font-bold leading-none text-[var(--color-indigo)] min-[420px]:inline">
               DreamLens
             </span>
           </Link>
-          <nav className="flex items-center gap-4">
+          <nav className="flex items-center gap-3 sm:gap-4">
             <Link href="/today" className={navLink("/today", "Today", "today")}>
               Today
             </Link>
@@ -49,7 +49,7 @@ export default function TopBar({
             Hi, {firstName}
           </span>
           <span
-            className="grid h-8 w-8 place-items-center rounded-full bg-[var(--color-chip)] text-xs font-semibold text-[var(--color-indigo)]"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--color-chip)] text-xs font-semibold text-[var(--color-indigo)]"
             title={firstName}
           >
             {firstName.slice(0, 1).toUpperCase()}
@@ -57,7 +57,7 @@ export default function TopBar({
           <form action={signOut}>
             <button
               type="submit"
-              className="rounded-lg px-2 py-1 text-[12px] font-medium text-[var(--color-ink-soft)] transition-colors hover:text-[var(--color-ink)]"
+              className="whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-medium text-[var(--color-ink-soft)] transition-colors hover:text-[var(--color-ink)]"
               title="Sign out"
             >
               Sign out
