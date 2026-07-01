@@ -1,85 +1,52 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   DreamLens — "Twilight Calm" theme
-   Palette: indigo #4338CA + dream violet #7C3AED.
-   Light = lavender / airy spa.  Dark = midnight night-sky (for a dream app).
-   Type: Caveat (journal voice) · Lora (calm serif headings) · Raleway (body).
+   DreamLens — "Nocturne" theme
+   Dark, aurora-lit. Near-black canvas + teal-mint & soft-lavender accents,
+   Playfair Display (display serif) + Inter (UI). Glassmorphism on auth/landing.
    ========================================================================= */
 
 :root {
   /* fonts */
-  --font-hand: "Caveat", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Lora", ui-serif, Georgia, serif;
-  --font-sans: "Raleway", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+  --font-hand: "Playfair Display", ui-serif, Georgia, serif; /* alias → refined serif */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* brand */
-  --color-indigo: #4338ca;
-  --color-indigo-soft: #6d63d6;
-  --color-violet: #7c3aed;
-  --color-on-primary: #ffffff;
+  /* accents */
+  --color-indigo: #c3b6f7; /* soft lavender — primary buttons, links, brand */
+  --color-indigo-soft: #d8cffb;
+  --color-violet: #a78bfa;
+  --color-teal: #2dd4bf; /* mint — active nav, data, highlights */
+  --color-on-primary: #17132b; /* dark text on lavender */
 
-  /* surfaces (light) */
-  --color-canvas: #f4f1fb;
-  --color-card: #ffffff;
-  --color-tint: #faf7fe; /* inner inputs / slim header */
-  --color-card-2: #fbfafe; /* perspective cards */
-  --color-chip: #f3f1fb; /* lens chips bg / save row */
+  /* dark surfaces */
+  --color-canvas: #0a0e15;
+  --color-card: #10151f;
+  --color-tint: #0c111a; /* inner inputs / slim header */
+  --color-card-2: #121a28; /* nested / perspective cards */
+  --color-chip: #1a2231;
 
-  /* text (light) — AA contrast on lavender */
-  --color-ink: #211d36;
-  --color-ink-soft: #595573;
-  --color-muted: #8a87a0;
+  /* text */
+  --color-ink: #e9ebf2;
+  --color-ink-soft: #a3aabd;
+  --color-muted: #6f7789;
 
   /* lines */
-  --color-line: #ddd8ec;
-  --color-line-soft: #ebe7f6;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-soft: rgba(255, 255, 255, 0.055);
 
-  /* atmosphere */
+  /* faint ambient glow behind app content */
   --glow: radial-gradient(
-    1200px 620px at 50% -12%,
-    #efe9fc 0%,
-    rgba(239, 233, 252, 0) 62%
+    1100px 600px at 50% -15%,
+    rgba(45, 212, 191, 0.07) 0%,
+    rgba(10, 14, 21, 0) 60%
   );
 
-  /* lens swatches (light) */
-  --swatch-islamic: #e7eafb;
-  --swatch-chinese: #fbe7e7;
-  --swatch-western: #e7f4ec;
-  --swatch-spiritual: #f3ecfb;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-indigo: #7f76ff; /* lifted for contrast on dark CTA */
-    --color-indigo-soft: #a39bff;
-    --color-violet: #a78bfa;
-    --color-on-primary: #0b1020;
-
-    --color-canvas: #0f172a;
-    --color-card: #192134;
-    --color-tint: #141d31;
-    --color-card-2: #1a2440;
-    --color-chip: #1d2440;
-
-    --color-ink: #f1f0f7;
-    --color-ink-soft: #bcb9cf;
-    --color-muted: #8d8aa3;
-
-    --color-line: rgba(255, 255, 255, 0.1);
-    --color-line-soft: rgba(255, 255, 255, 0.06);
-
-    --glow: radial-gradient(
-      1200px 680px at 50% -12%,
-      rgba(99, 91, 220, 0.28) 0%,
-      rgba(15, 23, 42, 0) 60%
-    );
-
-    --swatch-islamic: #2a3566;
-    --swatch-chinese: #5a2a33;
-    --swatch-western: #234a3a;
-    --swatch-spiritual: #3a2f5e;
-  }
+  /* tradition swatches (dark jewel tones) */
+  --swatch-islamic: #2a3d66;
+  --swatch-chinese: #5c2f3a;
+  --swatch-western: #1f4d43;
+  --swatch-spiritual: #3d2f63;
 }
 
 html,
@@ -96,9 +63,30 @@ body {
   -webkit-text-size-adjust: 100%;
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
-  /* keep content clear of rounded screen corners on phones */
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/* Aurora backdrop for auth + landing (blurred teal / blue / violet blobs) */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 42% at 18% 28%, rgba(45, 212, 191, 0.3), transparent 72%),
+    radial-gradient(44% 46% at 82% 22%, rgba(56, 96, 168, 0.34), transparent 72%),
+    radial-gradient(52% 54% at 62% 82%, rgba(139, 92, 246, 0.24), transparent 72%),
+    radial-gradient(40% 44% at 12% 78%, rgba(13, 148, 136, 0.24), transparent 72%),
+    var(--color-canvas);
+}
+
+/* Frosted-glass panel (over the aurora) */
+.glass {
+  background: rgba(17, 23, 34, 0.55);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Sticky app header sits below the notch / status bar when installed */
@@ -106,12 +94,12 @@ body {
   padding-top: max(0.875rem, env(safe-area-inset-top));
 }
 
-/* Bottom-of-screen spacing that respects the home-indicator / gesture bar */
+/* Bottom spacing that respects the home-indicator / gesture bar */
 .pb-safe {
   padding-bottom: max(6rem, calc(5rem + env(safe-area-inset-bottom)));
 }
 
-/* Calm, slow reveal used when interpretation results appear */
+/* Calm reveal used when interpretation results appear */
 @keyframes dl-rise {
   from {
     opacity: 0;

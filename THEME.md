@@ -1,41 +1,43 @@
-# DreamLens — "Twilight Calm" theme
+# DreamLens — "Nocturne" theme
 
-Chosen with the **ui-ux-pro-max** design engine and tuned for a meditative,
-reading-heavy dream-journal app. Tokens live in [`app/globals.css`](app/globals.css);
-fonts are loaded in [`app/layout.tsx`](app/layout.tsx).
+Dark, aurora-lit theme inspired by reference designs (Somnia auth screen + a
+"Deep Subconscious" dashboard). Tokens live in [`app/globals.css`](app/globals.css);
+fonts load in [`app/layout.tsx`](app/layout.tsx).
 
 ## Visual style
-Soft, airy "calm minimal": generous whitespace, large rounded surfaces
-(24–32px), soft indigo-tinted glow shadows, gentle ease-out reveals.
-Neumorphism was the engine's first pick but **rejected** for its low text
-contrast — wrong for an app built around reading interpretations. Reading
-discipline (high text contrast, comfortable measure) borrowed from the E-Ink
-style; soft rounded surfaces from Bento.
+Dark-first, moody, spa-like. Near-black canvas with a soft **aurora** (blurred
+teal / blue / violet blobs) behind the auth and landing pages, **glassmorphism**
+panels over it, and solid dark cards on the app screens. Elegant high-contrast
+serif display type over clean sans UI.
 
-## Color
-Indigo `#4338CA` primary + dream violet `#7C3AED` accent.
+## Color (dark only)
+| Role | Value |
+|------|-------|
+| Canvas | `#0a0e15` (near-black navy) |
+| Card | `#10151f` · nested `#121a28` · input `#0c111a` |
+| Primary (buttons) | lavender `#c3b6f7` with dark text `#17132b` |
+| Accent (active nav, data, highlights) | mint/teal `#2dd4bf` |
+| Violet | `#a78bfa` |
+| Text | `#e9ebf2` · soft `#a3aabd` · muted `#6f7789` |
+| Lines | `rgba(255,255,255,0.10)` |
 
-| Role | Light | Dark (night-sky) |
-|------|-------|------------------|
-| Canvas | `#f4f1fb` + lavender glow | `#0f172a` + indigo glow |
-| Card | `#ffffff` | `#192134` |
-| Primary (CTA) | `#4338ca` | `#7f76ff` (lifted for contrast) |
-| Accent | `#7c3aed` | `#a78bfa` |
-| Ink / text | `#211d36` | `#f1f0f7` |
+Dual-accent system: **lavender** for primary CTAs (like the reference "Get
+Started"), **teal** for active state, brand mark (☾), eyebrows, and data.
 
-Dark mode auto-activates via `prefers-color-scheme: dark` and is purpose-built
-for a *dream* app (midnight sky). All foreground/background pairs target WCAG AA.
+Tradition swatches are dark jewel tones: islamic `#2a3d66`, chinese `#5c2f3a`,
+western `#1f4d43`, spiritual `#3d2f63`.
 
 ## Typography
-- **Caveat** — the journal "voice": the `DreamLens` wordmark and the
-  "What is your Dream for Today?" hero only. Personal, handwritten.
-- **Lora** (serif) — headings, dream titles, and the four tradition names.
-  Calm, editorial, lends cross-cultural gravitas and reads well at length.
-- **Raleway** (sans) — body text, labels, and UI. Light and airy (spa-like).
+- **Playfair Display** — display serif for the wordmark, page titles, dream
+  titles, and tradition names (`--font-serif`, also aliased to `--font-hand`).
+- **Inter** — body, labels, and UI (`--font-sans`).
 
-Pairing source: ui-ux-pro-max "Wellness Calm" (Lora + Raleway), plus Caveat as
-the brand signature.
+## Utilities
+- `.aurora` — fixed full-screen aurora backdrop (auth + landing).
+- `.glass` — frosted panel: translucent surface + `backdrop-blur` + hairline border.
+- `.app-header` / `.pb-safe` — safe-area insets (notch / home indicator).
+- `.dl-rise` / `.dl-spin` — calm reveal + spinner; respect `prefers-reduced-motion`.
 
-## Motion
-Calm `dl-rise` reveal (0.5s ease-out) for results; staggered 90ms per card.
-All motion respects `prefers-reduced-motion`.
+## Note
+Dev tip: after editing `globals.css` tokens, Turbopack can serve a stale CSS
+cache — restart the dev server (or `rm -rf .next`) if colors don't update.

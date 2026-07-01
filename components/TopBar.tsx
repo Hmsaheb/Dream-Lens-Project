@@ -12,7 +12,7 @@ export default function TopBar({
   const navLink = (href: string, label: string, key: "today" | "journal") =>
     `text-[13px] font-medium transition-colors ${
       active === key
-        ? "text-[var(--color-indigo)]"
+        ? "text-[var(--color-teal)]"
         : "text-[var(--color-ink-soft)] hover:text-[var(--color-ink)]"
     }`;
 
@@ -21,13 +21,10 @@ export default function TopBar({
       <div className="app-header mx-auto flex max-w-[760px] items-center justify-between gap-2 px-4 pb-3.5 sm:px-5">
         <div className="flex items-center gap-3 sm:gap-5">
           <Link href="/today" className="flex items-center gap-2" aria-label="DreamLens">
-            <span
-              aria-hidden
-              className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--color-indigo)] text-sm text-white"
-            >
-              ✦
+            <span aria-hidden className="text-[19px] leading-none text-[var(--color-teal)]">
+              ☾
             </span>
-            <span className="hidden font-[family-name:var(--font-hand)] text-[26px] font-bold leading-none text-[var(--color-indigo)] min-[420px]:inline">
+            <span className="font-[family-name:var(--font-serif)] text-[22px] font-bold leading-none text-[var(--color-ink)]">
               DreamLens
             </span>
           </Link>

@@ -32,7 +32,7 @@ export default async function JournalPage() {
         <div className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
           Your record
         </div>
-        <h1 className="mb-6 font-[family-name:var(--font-hand)] text-[34px] font-bold leading-none text-[var(--color-indigo)]">
+        <h1 className="mb-6 font-[family-name:var(--font-serif)] text-[34px] font-bold leading-tight text-[var(--color-ink)]">
           Dream journal
         </h1>
 
