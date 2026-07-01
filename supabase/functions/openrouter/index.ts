@@ -20,8 +20,14 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const key = Deno.env.get("OPENROUTER_API_KEY");
-  const model = Deno.env.get("OPENROUTER_MODEL") ?? "anthropic/claude-sonnet-4.6";
   if (!key) return json({ error: "OPENROUTER_API_KEY is not set" }, 500);
+
+  // Free ChatGPT (OpenAI GPT) models. Free tiers are rate-limited upstream, so
+  // we try each in turn and roll over on 429/503. Override with OPENROUTER_MODEL.
+  const configured = Deno.env.get("OPENROUTER_MODEL");
+  const candidates = configured
+    ? [configured]
+    : ["openai/gpt-oss-120b:free", "openai/gpt-oss-20b:free"];
 
   let body: { system?: string; user?: string; max_tokens?: number };
   try {
@@ -36,33 +42,41 @@ Deno.serve(async (req: Request) => {
     { role: "user", content: body.user },
   ];
 
-  try {
-    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://dreamlens.app",
-        "X-Title": "DreamLens",
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: 0.8,
-        max_tokens: body.max_tokens ?? 600,
-      }),
-    });
+  let lastErr = "no models tried";
+  for (const model of candidates) {
+    try {
+      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://dreamlens.app",
+          "X-Title": "DreamLens",
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.8,
+          max_tokens: body.max_tokens ?? 600,
+        }),
+      });
 
-    if (!r.ok) {
+      if (r.ok) {
+        const data = await r.json();
+        const content: string = data?.choices?.[0]?.message?.content?.trim() ?? "";
+        if (content) return json({ content, model });
+        lastErr = "empty completion";
+        continue;
+      }
+
       const detail = await r.text();
-      return json({ error: `OpenRouter ${r.status}`, detail: detail.slice(0, 300) }, 502);
+      lastErr = `OpenRouter ${r.status}: ${detail.slice(0, 200)}`;
+      // roll over to the next model on rate-limit / unavailable
+      if (r.status === 429 || r.status === 503 || r.status === 502) continue;
+      return json({ error: lastErr }, 502);
+    } catch (e) {
+      lastErr = String(e);
     }
-
-    const data = await r.json();
-    const content: string = data?.choices?.[0]?.message?.content?.trim() ?? "";
-    if (!content) return json({ error: "Empty completion" }, 502);
-    return json({ content, model });
-  } catch (e) {
-    return json({ error: String(e) }, 500);
   }
+  return json({ error: lastErr }, 502);
 });
