@@ -6,7 +6,6 @@ import PerspectiveCard from "@/components/PerspectiveCard";
 import { saveDream } from "@/lib/dream-actions";
 import {
   LENSES,
-  lensById,
   isArabic,
   type Interpretation,
   type LensId,
@@ -21,48 +20,82 @@ export default function InterpretFlow({ today }: { today: string }) {
   const [dream, setDream] = useState("");
   const [dreamDate, setDreamDate] = useState(today);
   const [emotions, setEmotions] = useState<string[]>([]);
-  const [tradition, setTradition] = useState<LensId | null>(null);
-  const [result, setResult] = useState<Interpretation | null>(null);
+  const [traditions, setTraditions] = useState<LensId[]>([]);
+  const [results, setResults] = useState<Interpretation[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const [saved, setSaved] = useState(false);
   const [saving, startSaving] = useTransition();
 
   const rtl = isArabic(dream) || isArabic(title);
-  const canInterpret = dream.trim().length > 0 && tradition !== null;
+  const canInterpret = dream.trim().length > 0 && traditions.length > 0;
 
   async function handleInterpret() {
-    if (!canInterpret || !tradition) return;
+    if (!canInterpret) return;
     setError(null);
     setSaved(false);
+    setResults([]);
     setPhase("loading");
-    try {
-      const res = await fetch("/api/interpret", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, dream, tradition }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "Could not interpret the dream.");
-      setResult(data as Interpretation);
-      setPhase("results");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+
+    // Interpret each chosen tradition in parallel.
+    const settled = await Promise.allSettled(
+      traditions.map(async (tradition) => {
+        const res = await fetch("/api/interpret", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, dream, tradition }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error ?? "Could not interpret the dream.");
+        return data as Interpretation;
+      }),
+    );
+
+    const ok = settled
+      .filter(
+        (s): s is PromiseFulfilledResult<Interpretation> => s.status === "fulfilled",
+      )
+      .map((s) => s.value);
+
+    if (ok.length === 0) {
+      const rejected = settled.find((s) => s.status === "rejected") as
+        | PromiseRejectedResult
+        | undefined;
+      setError(
+        rejected?.reason instanceof Error
+          ? rejected.reason.message
+          : "Could not interpret the dream.",
+      );
       setPhase("compose");
+      return;
     }
+
+    // preserve the order the user selected them in
+    const ordered = traditions
+      .map((t) => ok.find((r) => r.tradition === t))
+      .filter((r): r is Interpretation => Boolean(r));
+    setResults(ordered);
+    setError(
+      ok.length < traditions.length
+        ? "Some readings couldn’t be generated just now (the free model may be busy) — you can retry."
+        : null,
+    );
+    setPhase("results");
   }
 
   function handleSave() {
-    if (!result || saved) return;
+    if (results.length === 0 || saved) return;
     startSaving(async () => {
       const res = await saveDream({
         dreamDate,
         title,
         body: dream,
         emotions,
-        tradition: result.tradition,
-        content: result.content,
-        model: result.model ?? null,
+        interpretations: results.map((r) => ({
+          tradition: r.tradition,
+          content: r.content,
+          model: r.model ?? null,
+        })),
       });
       if (res.ok) setSaved(true);
       else setError(res.error);
@@ -71,7 +104,7 @@ export default function InterpretFlow({ today }: { today: string }) {
 
   function interpretAnother() {
     setPhase("compose");
-    setResult(null);
+    setResults([]);
     setSaved(false);
     setError(null);
   }
@@ -123,9 +156,9 @@ export default function InterpretFlow({ today }: { today: string }) {
 
           <div className="flex flex-col gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-              Choose how to read it
+              Choose how to read it — pick one or more
             </span>
-            <MethodSelect value={tradition} onChange={setTradition} />
+            <MethodSelect value={traditions} onChange={setTraditions} />
           </div>
 
           {error ? (
@@ -156,24 +189,38 @@ export default function InterpretFlow({ today }: { today: string }) {
         <div className="dl-rise mt-5 flex flex-col items-center gap-3 rounded-3xl border border-[var(--color-line)] bg-[var(--color-card)] px-4 py-9 shadow-[0_8px_30px_-12px_rgba(67,56,202,0.12)]">
           <span className="dl-spin h-9 w-9 rounded-full border-[3px] border-[var(--color-line-soft)] border-t-[var(--color-indigo)]" />
           <p className="text-[13px] text-[var(--color-ink-soft)]">
-            Reading your dream through the {lensById(tradition ?? "spiritual")?.name}{" "}
-            lens…
+            Reading your dream through {traditions.length}{" "}
+            {traditions.length === 1 ? "tradition" : "traditions"}…
           </p>
         </div>
       )}
 
-      {phase === "results" && result && (
+      {phase === "results" && results.length > 0 && (
         <section className="mt-5">
           <div className="mb-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-            Interpretation
+            {results.length}{" "}
+            {results.length === 1 ? "interpretation" : "interpretations"}
           </div>
-          <PerspectiveCard result={result} />
+
+          {error ? (
+            <p className="mb-3 text-[12px] text-[#fda4af]" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col gap-3">
+            {results.map((r, i) => (
+              <PerspectiveCard key={r.tradition} result={r} index={i} />
+            ))}
+          </div>
 
           <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-[var(--color-chip)] px-4 py-3">
             <span className="text-[13px] text-[var(--color-ink-soft)]">
               {saved
                 ? "Saved to your journal."
-                : "Keep this dream and reading?"}
+                : results.length === 1
+                  ? "Keep this dream and reading?"
+                  : "Keep this dream and these readings?"}
             </span>
             {saved ? (
               <Link
@@ -199,7 +246,7 @@ export default function InterpretFlow({ today }: { today: string }) {
             onClick={interpretAnother}
             className="mt-3 text-[13px] font-medium text-[var(--color-indigo)] hover:underline"
           >
-            ‹ Interpret with another tradition
+            ‹ Edit dream & re-interpret
           </button>
         </section>
       )}
@@ -253,39 +300,71 @@ function MethodSelect({
   value,
   onChange,
 }: {
-  value: LensId | null;
-  onChange: (v: LensId) => void;
+  value: LensId[];
+  onChange: (v: LensId[]) => void;
 }) {
+  const allIds = LENSES.map((l) => l.id);
+  const allSelected = value.length === LENSES.length;
+
+  const toggle = (id: LensId) => {
+    onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
+  };
+
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-      {LENSES.map((lens) => {
-        const active = value === lens.id;
-        return (
-          <button
-            key={lens.id}
-            type="button"
-            onClick={() => onChange(lens.id)}
-            aria-pressed={active}
-            className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition-colors ${
-              active
-                ? "border-[var(--color-indigo)] bg-[var(--color-chip)]"
-                : "border-[var(--color-line)] bg-[var(--color-card-2)] hover:border-[var(--color-indigo)]/50"
-            }`}
-          >
-            <span
-              aria-hidden
-              className="h-5 w-5 rounded-md"
-              style={{ background: lens.swatch }}
-            />
-            <span className="text-[12.5px] font-semibold text-[var(--color-ink)]">
-              {lens.name}
-            </span>
-            <span className="text-[10px] leading-tight text-[var(--color-muted)]">
-              {lens.subtitle}
-            </span>
-          </button>
-        );
-      })}
+    <div className="flex flex-col gap-2.5">
+      <button
+        type="button"
+        onClick={() => onChange(allSelected ? [] : allIds)}
+        aria-pressed={allSelected}
+        className={`self-start rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+          allSelected
+            ? "border-[var(--color-indigo)] bg-[var(--color-indigo)] text-[var(--color-on-primary)]"
+            : "border-[var(--color-line)] text-[var(--color-ink-soft)] hover:border-[var(--color-indigo)]/50"
+        }`}
+      >
+        {allSelected ? "✓ All four" : "Select all four"}
+      </button>
+
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {LENSES.map((lens) => {
+          const active = value.includes(lens.id);
+          return (
+            <button
+              key={lens.id}
+              type="button"
+              onClick={() => toggle(lens.id)}
+              aria-pressed={active}
+              className={`relative flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition-colors ${
+                active
+                  ? "border-[var(--color-indigo)] bg-[var(--color-chip)]"
+                  : "border-[var(--color-line)] bg-[var(--color-card-2)] hover:border-[var(--color-indigo)]/50"
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`absolute right-2.5 top-2.5 grid h-4 w-4 place-items-center rounded-full text-[9px] ${
+                  active
+                    ? "bg-[var(--color-indigo)] text-[var(--color-on-primary)]"
+                    : "border border-[var(--color-line)] text-transparent"
+                }`}
+              >
+                ✓
+              </span>
+              <span
+                aria-hidden
+                className="h-5 w-5 rounded-md"
+                style={{ background: lens.swatch }}
+              />
+              <span className="text-[12.5px] font-semibold text-[var(--color-ink)]">
+                {lens.name}
+              </span>
+              <span className="text-[10px] leading-tight text-[var(--color-muted)]">
+                {lens.subtitle}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

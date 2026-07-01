@@ -15,9 +15,7 @@ interface SaveInput {
   title: string;
   body: string;
   emotions: string[];
-  tradition: LensId;
-  content: string;
-  model: string | null;
+  interpretations: { tradition: LensId; content: string; model: string | null }[];
 }
 
 /**
@@ -33,8 +31,12 @@ export async function saveDream(input: SaveInput): Promise<SaveResult> {
 
   const body = input.body.trim();
   if (!body) return { ok: false, error: "The dream is empty." };
-  if (!VALID.has(input.tradition)) {
-    return { ok: false, error: "Unknown interpretation method." };
+
+  const interpretations = (input.interpretations ?? []).filter((i) =>
+    VALID.has(i.tradition),
+  );
+  if (interpretations.length === 0) {
+    return { ok: false, error: "No interpretation to save." };
   }
 
   const { data: dream, error: dreamErr } = await supabase
@@ -53,13 +55,15 @@ export async function saveDream(input: SaveInput): Promise<SaveResult> {
     return { ok: false, error: dreamErr?.message ?? "Could not save the dream." };
   }
 
-  const { error: interpErr } = await supabase.from("interpretations").insert({
-    dream_id: dream.id,
-    user_id: user.id,
-    tradition: input.tradition,
-    content: input.content,
-    model: input.model,
-  });
+  const { error: interpErr } = await supabase.from("interpretations").insert(
+    interpretations.map((i) => ({
+      dream_id: dream.id,
+      user_id: user.id,
+      tradition: i.tradition,
+      content: i.content,
+      model: i.model,
+    })),
+  );
 
   if (interpErr) {
     return { ok: false, error: interpErr.message };
