@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { callAI } from "@/lib/openrouter";
 import {
   LENSES,
   lensById,
@@ -42,77 +43,29 @@ export async function POST(request: Request) {
   const lens = lensById(tradition)!;
   const symbols = detectSymbols(dream);
   const lang = isArabic(dream) ? "ar" : "en";
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const model = process.env.OPENROUTER_MODEL || "anthropic/claude-3.7-sonnet";
 
-  // No key configured yet → deterministic sample so the app still works.
-  if (!apiKey) {
-    return NextResponse.json({
-      tradition,
-      heading: lens.heading,
-      content: mockInterpretation(tradition, dream, symbols, lang),
-      symbols,
-      model: null,
-    });
-  }
+  // Live AI via the Supabase `openrouter` Edge Function (holds the API key).
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": process.env.OPENROUTER_APP_URL || "http://localhost:3000",
-        "X-Title": process.env.OPENROUTER_APP_NAME || "DreamLens",
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: systemPrompt(tradition, lang) },
-          {
-            role: "user",
-            content: payload.title
-              ? `Dream title: ${payload.title}\n\nDream:\n${dream}`
-              : dream,
-          },
-        ],
-        temperature: 0.8,
-        max_tokens: 600,
-      }),
-    });
+  const userPrompt = payload.title
+    ? `Dream title: ${payload.title}\n\nDream:\n${dream}`
+    : dream;
 
-    if (!res.ok) {
-      const detail = await res.text();
-      console.error("OpenRouter error", res.status, detail);
-      return NextResponse.json(
-        { error: "The interpretation service is unavailable right now." },
-        { status: 502 },
-      );
-    }
+  const aiContent = session?.access_token
+    ? await callAI({
+        system: systemPrompt(tradition, lang),
+        user: userPrompt,
+        accessToken: session.access_token,
+      })
+    : null;
 
-    const data = await res.json();
-    const content: string =
-      data?.choices?.[0]?.message?.content?.trim() ?? "";
-
-    if (!content) {
-      return NextResponse.json(
-        { error: "No interpretation was returned. Please try again." },
-        { status: 502 },
-      );
-    }
-
-    return NextResponse.json({
-      tradition,
-      heading: lens.heading,
-      content,
-      symbols,
-      model,
-    });
-  } catch (err) {
-    console.error("Interpret route failed", err);
-    return NextResponse.json(
-      { error: "Something went wrong while interpreting." },
-      { status: 500 },
-    );
-  }
+  return NextResponse.json({
+    tradition,
+    heading: lens.heading,
+    content: aiContent ?? mockInterpretation(tradition, dream, symbols, lang),
+    symbols,
+    model: aiContent ? "openrouter" : null,
+  });
 }

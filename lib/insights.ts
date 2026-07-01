@@ -160,3 +160,24 @@ export function narrativeSummary(dreams: DreamRow[]) {
 }
 
 export const ALL_EMOTIONS = EMOTIONS;
+
+/** Builds an LLM prompt to write the "AI interpretation" narrative from stats. */
+export function summaryPrompt(dreams: DreamRow[]): { system: string; user: string } {
+  const themes = themeDistribution(dreams);
+  const symbols = coreSymbols(dreams, 4);
+  const emotion = topEmotion(dreams);
+
+  const system =
+    "You are a reflective dream analyst. In 60–110 words, second person, warm and " +
+    "insightful (never alarming), summarize the emotional and symbolic patterns across " +
+    "the reader's recent dreams and what psychological shift they might suggest. " +
+    "Write in English. Return only the paragraph, no title or headings.";
+
+  const user =
+    `Recent dreams analysed: ${dreams.length}.\n` +
+    `Theme distribution: ${themes.map((t) => `${t.key} ${t.pct}%`).join(", ")}.\n` +
+    `Most frequent feeling: ${emotion ? emotion.label : "unspecified"}.\n` +
+    `Recurring symbols: ${symbols.map((s) => `${s.label} (${s.count})`).join(", ") || "none yet"}.`;
+
+  return { system, user };
+}
