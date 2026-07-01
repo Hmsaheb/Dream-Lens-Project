@@ -7,9 +7,9 @@ export default function TopBar({
   active,
 }: {
   firstName: string;
-  active?: "today" | "journal";
+  active?: "today" | "journal" | "insights";
 }) {
-  const navLink = (href: string, label: string, key: "today" | "journal") =>
+  const navLink = (key: "today" | "journal" | "insights") =>
     `text-[13px] font-medium transition-colors ${
       active === key
         ? "text-[var(--color-teal)]"
@@ -29,14 +29,14 @@ export default function TopBar({
             </span>
           </Link>
           <nav className="flex items-center gap-3 sm:gap-4">
-            <Link href="/today" className={navLink("/today", "Today", "today")}>
+            <Link href="/today" className={navLink("today")}>
               Today
             </Link>
-            <Link
-              href="/journal"
-              className={navLink("/journal", "Journal", "journal")}
-            >
+            <Link href="/journal" className={navLink("journal")}>
               Journal
+            </Link>
+            <Link href="/insights" className={navLink("insights")}>
+              Insights
             </Link>
           </nav>
         </div>

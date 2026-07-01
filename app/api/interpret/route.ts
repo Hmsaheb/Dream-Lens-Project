@@ -4,6 +4,7 @@ import {
   LENSES,
   lensById,
   detectSymbols,
+  isArabic,
   systemPrompt,
   mockInterpretation,
   type LensId,
@@ -40,6 +41,7 @@ export async function POST(request: Request) {
 
   const lens = lensById(tradition)!;
   const symbols = detectSymbols(dream);
+  const lang = isArabic(dream) ? "ar" : "en";
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL || "anthropic/claude-3.7-sonnet";
 
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       tradition,
       heading: lens.heading,
-      content: mockInterpretation(tradition, dream, symbols),
+      content: mockInterpretation(tradition, dream, symbols, lang),
       symbols,
       model: null,
     });
@@ -66,7 +68,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: systemPrompt(tradition) },
+          { role: "system", content: systemPrompt(tradition, lang) },
           {
             role: "user",
             content: payload.title

@@ -84,11 +84,14 @@ export function detectSymbols(dream: string): string[] {
 }
 
 /** System prompt that frames the model as an interpreter in a given tradition. */
-export function systemPrompt(tradition: LensId): string {
+export function systemPrompt(tradition: LensId, lang: "ar" | "en" = "en"): string {
+  const langRule =
+    lang === "ar"
+      ? "The dream is written in Arabic. You MUST write the entire interpretation in Arabic (Modern Standard Arabic), and nothing in English."
+      : "Write the entire interpretation in English.";
   const shared =
     "You are a thoughtful dream interpreter. Interpret the user's dream in 120–200 words, " +
-    "warm and reflective, never alarming. Reply in the SAME language as the dream " +
-    "(if the dream is in Arabic, reply in Arabic). Do not add headings or disclaimers.";
+    `warm and reflective, never alarming. ${langRule} Do not add headings or disclaimers.`;
   const lens: Record<LensId, string> = {
     islamic:
       "Interpret strictly within the classical Islamic tradition of Ibn Sirin: " +
@@ -111,7 +114,21 @@ export function mockInterpretation(
   tradition: LensId,
   dream: string,
   symbols: string[],
+  lang: "ar" | "en" = "en",
 ): string {
+  if (lang === "ar") {
+    const ar: Record<LensId, string> = {
+      islamic:
+        "على طريقة ابن سيرين، تُقرأ صور حلمك كإشارات إلى الحال والرزق. غالبًا ما يدل الطيران أو الصعود على الطموح وعلو الشأن، بينما يدل الهبوط الهادئ على عودة آمنة إلى الأمور. والماء الصافي الواسع بشارة خير بالعلم والسعة.",
+      chinese:
+        "يوازن التراث الصيني بين طاقتَي الين واليانغ في ما رأيت. يشير الماء المفتوح والحركة في الهواء إلى تدفّق «التشي» وموسم من التغيير، ويُقرأ الهبوط اللطيف كعودة الانسجام بعد فترة من الجهد.",
+      western:
+        "من منظور يونغ، هذه الرموز تعبير عن اللاوعي في سعيه نحو تحقيق الذات. قد يعبّر الطيران عن رغبة في تجاوز الحدود، والهبوط اللين عن مصالحة مع الذات الواقعية. أما فرويد فيسأل عن التوتر اليقظ الذي يحاول الحلم حلّه بهدوء.",
+      spiritual:
+        "بوصفه رسالة للروح، تدعوك صور الحلم إلى التأمل لا إلى التنبؤ الحرفي. حرية الطيران ونعومة الهبوط معًا توحيان بالثقة — بأنك محفوظ حتى وأنت تترك الأمور تمضي.",
+    };
+    return `${ar[tradition]}\n\n(تفسير تجريبي — أضِف مفتاح OpenRouter للحصول على قراءة حيّة بالذكاء الاصطناعي.)`;
+  }
   const sym = symbols.length ? symbols.join(", ").toLowerCase() : "the images you describe";
   const body: Record<LensId, string> = {
     islamic:

@@ -14,6 +14,7 @@ interface SaveInput {
   dreamDate: string; // YYYY-MM-DD
   title: string;
   body: string;
+  emotions: string[];
   tradition: LensId;
   content: string;
   model: string | null;
@@ -43,6 +44,7 @@ export async function saveDream(input: SaveInput): Promise<SaveResult> {
       dream_date: input.dreamDate,
       title: input.title.trim() || null,
       body,
+      emotions: input.emotions ?? [],
     })
     .select("id")
     .single();

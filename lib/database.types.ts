@@ -17,6 +17,7 @@ export type Database = {
           body: string
           created_at: string
           dream_date: string
+          emotions: string[]
           id: string
           title: string | null
           updated_at: string
@@ -26,6 +27,7 @@ export type Database = {
           body: string
           created_at?: string
           dream_date?: string
+          emotions?: string[]
           id?: string
           title?: string | null
           updated_at?: string
@@ -35,6 +37,7 @@ export type Database = {
           body?: string
           created_at?: string
           dream_date?: string
+          emotions?: string[]
           id?: string
           title?: string | null
           updated_at?: string

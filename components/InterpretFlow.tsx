@@ -11,6 +11,7 @@ import {
   type Interpretation,
   type LensId,
 } from "@/lib/interpretations";
+import { EMOTIONS } from "@/lib/emotions";
 
 type Phase = "compose" | "loading" | "results";
 
@@ -19,6 +20,7 @@ export default function InterpretFlow({ today }: { today: string }) {
   const [title, setTitle] = useState("");
   const [dream, setDream] = useState("");
   const [dreamDate, setDreamDate] = useState(today);
+  const [emotions, setEmotions] = useState<string[]>([]);
   const [tradition, setTradition] = useState<LensId | null>(null);
   const [result, setResult] = useState<Interpretation | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export default function InterpretFlow({ today }: { today: string }) {
         dreamDate,
         title,
         body: dream,
+        emotions,
         tradition: result.tradition,
         content: result.content,
         model: result.model ?? null,
@@ -113,13 +116,20 @@ export default function InterpretFlow({ today }: { today: string }) {
 
           <div className="flex flex-col gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+              How did you feel in the dream?
+            </span>
+            <EmotionSelect value={emotions} onChange={setEmotions} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
               Choose how to read it
             </span>
             <MethodSelect value={tradition} onChange={setTradition} />
           </div>
 
           {error ? (
-            <p className="text-[13px] text-[#b42318] dark:text-[#ffb4ab]" role="alert">
+            <p className="text-[13px] text-[#fda4af]" role="alert">
               {error}
             </p>
           ) : null}
@@ -193,6 +203,46 @@ export default function InterpretFlow({ today }: { today: string }) {
           </button>
         </section>
       )}
+    </div>
+  );
+}
+
+/* --------------------------- emotion selector ---------------------------- */
+
+function EmotionSelect({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const toggle = (id: string) => {
+    onChange(value.includes(id) ? value.filter((e) => e !== id) : [...value, id]);
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {EMOTIONS.map((em) => {
+        const active = value.includes(em.id);
+        return (
+          <button
+            key={em.id}
+            type="button"
+            onClick={() => toggle(em.id)}
+            aria-pressed={active}
+            title={em.label}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+              active
+                ? "border-[var(--color-teal)] bg-[var(--color-chip)] text-[var(--color-ink)]"
+                : "border-[var(--color-line)] bg-[var(--color-card-2)] text-[var(--color-ink-soft)] hover:border-[var(--color-teal)]/50"
+            }`}
+          >
+            <span aria-hidden className="text-[15px] leading-none">
+              {em.emoji}
+            </span>
+            {em.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

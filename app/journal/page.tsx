@@ -5,6 +5,7 @@ import PerspectiveCard from "@/components/PerspectiveCard";
 import { createClient } from "@/lib/supabase/server";
 import { firstNameFromProfile, formatDreamDate } from "@/lib/user";
 import { lensById, type LensId } from "@/lib/interpretations";
+import { emotionById } from "@/lib/emotions";
 
 export default async function JournalPage() {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export default async function JournalPage() {
     supabase.from("profiles").select("full_name").eq("id", user.id).single(),
     supabase
       .from("dreams")
-      .select("id, dream_date, title, body, interpretations(tradition, content)")
+      .select("id, dream_date, title, body, emotions, interpretations(tradition, content)")
       .order("dream_date", { ascending: false })
       .order("created_at", { ascending: false }),
   ]);
@@ -67,6 +68,23 @@ export default async function JournalPage() {
                   <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--color-ink-soft)]">
                     {d.body}
                   </p>
+                  {d.emotions && d.emotions.length > 0 ? (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {d.emotions.map((eid) => {
+                        const em = emotionById(eid);
+                        if (!em) return null;
+                        return (
+                          <span
+                            key={eid}
+                            className="flex items-center gap-1 rounded-full bg-[var(--color-chip)] px-2.5 py-1 text-[11px] text-[var(--color-ink-soft)]"
+                          >
+                            <span aria-hidden>{em.emoji}</span>
+                            {em.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
 
                 {d.interpretations && d.interpretations.length > 0 ? (

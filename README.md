@@ -8,10 +8,14 @@ Log the dreams you have and read them across four traditions —
 
 - **Accounts** — email + password sign up / sign in (full name + date of birth
   captured at signup). Sessions via Supabase Auth (cookie-based SSR).
-- **Interpret** — write a dream (English or Arabic, auto-RTL), pick one tradition,
-  and get an interpretation from an LLM via **OpenRouter** (one chosen method per
-  request).
-- **Journal** — save a dream together with its reading; browse past dreams by date.
+- **Interpret** — write a dream (English or Arabic, auto-RTL), tag **how you felt**
+  (emoji moods), pick one tradition, and get an interpretation from an LLM via
+  **OpenRouter** (one chosen method per request). The interpretation always comes
+  back in the **same language** the dream was written in.
+- **Journal** — save a dream with its reading and moods; browse past dreams by date.
+- **Insights** — a "Deep Subconscious" dashboard computed from your saved dreams:
+  Emotional Resonance chart, Core Symbols, Theme Distribution donut, and an AI
+  summary panel.
 - **Theme** — "Twilight Calm" (see [`THEME.md`](THEME.md)): indigo/violet, light +
   night-sky dark mode, Caveat / Lora / Raleway.
 - **Installable PWA** — mobile-first and touch-friendly across web, iOS, and
